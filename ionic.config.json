@@ -1,0 +1,7 @@
+{
+  "name": "AdministracionTareasExamen",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

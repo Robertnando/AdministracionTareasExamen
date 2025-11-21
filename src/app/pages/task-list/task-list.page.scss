@@ -1,0 +1,63 @@
+/* src/app/pages/task-list/task-list.page.scss */
+.filters {
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-container {
+  padding: 1rem;
+  background: #f4f5f8;
+  margin: 0.5rem;
+  border-radius: 8px;
+
+  h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .form-actions {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
+
+.error {
+  margin-left: 1rem;
+  font-size: 0.8rem;
+}
+
+.task-completed h2 {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.meta {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.chip-small {
+  margin-left: 0.5rem;
+  font-size: 0.7rem;
+}
+
+.empty-state {
+  padding: 1.5rem;
+  text-align: center;
+  color: #777;
+}
+
+.calendar-view {
+  padding: 0.5rem;
+}
+
+.calendar-day {
+  margin-bottom: 1rem;
+}
+
+.calendar-day h3 {
+  margin: 0.5rem 0;
+}

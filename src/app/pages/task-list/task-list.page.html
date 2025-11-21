@@ -1,0 +1,241 @@
+<!-- src/app/pages/task-list/task-list.page.html -->
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Administración de Tareas</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="toggleView('list')" [color]="viewMode === 'list' ? 'primary' : 'medium'">
+        <ion-icon name="list"></ion-icon>
+      </ion-button>
+      <ion-button (click)="toggleView('calendar')" [color]="viewMode === 'calendar' ? 'primary' : 'medium'">
+        <ion-icon name="calendar"></ion-icon>
+      </ion-button>
+      <ion-button (click)="exportTasks()" color="secondary">
+        <ion-icon name="download"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+
+<ion-content>
+
+    <!-- Barra de búsqueda -->
+    <ion-searchbar placeholder="Buscar tareas..." (ionInput)="search.set($event.detail.value ?? '')">
+    </ion-searchbar>
+
+    <!-- Filtros -->
+    <div class="filters">
+        <!-- Categoría -->
+        <!-- Categoría -->
+        <ion-segment value="all" (ionChange)="onCategoryChange($event)">
+            <ion-segment-button value="all">Todas</ion-segment-button>
+            <ion-segment-button value="personal">Personales</ion-segment-button>
+            <ion-segment-button value="work">Trabajo</ion-segment-button>
+            <ion-segment-button value="social">Sociales</ion-segment-button>
+        </ion-segment>
+
+        <!-- Prioridad -->
+        <ion-segment value="all" (ionChange)="onPriorityChange($event)">
+            <ion-segment-button value="all">Prioridad</ion-segment-button>
+            <ion-segment-button value="low">Baja</ion-segment-button>
+            <ion-segment-button value="medium">Media</ion-segment-button>
+            <ion-segment-button value="high">Alta</ion-segment-button>
+        </ion-segment>
+
+        <!-- Estado -->
+        <ion-segment value="all" (ionChange)="onStatusChange($event)">
+            <ion-segment-button value="all">Estado</ion-segment-button>
+            <ion-segment-button value="initial">Inicial</ion-segment-button>
+            <ion-segment-button value="in-progress">En ejecución</ion-segment-button>
+            <ion-segment-button value="completed">Terminadas</ion-segment-button>
+        </ion-segment>
+
+    </div>
+
+    <!-- Formulario (agregar/editar) -->
+    <div *ngIf="showForm" class="form-container">
+        <h2>{{ isEditing ? 'Editar Tarea' : 'Nueva Tarea' }}</h2>
+
+        <form [formGroup]="form" (ngSubmit)="saveTask()">
+            <ion-item>
+                <ion-label position="stacked">Título *</ion-label>
+                <ion-input formControlName="title" type="text"></ion-input>
+            </ion-item>
+            <ion-text color="danger" *ngIf="hasError('title','required')">
+                <p class="error">El título es obligatorio.</p>
+            </ion-text>
+
+            <ion-item>
+                <ion-label position="stacked">Descripción</ion-label>
+                <ion-textarea formControlName="description" autoGrow="true"></ion-textarea>
+            </ion-item>
+
+            <ion-item>
+                <ion-label position="stacked">Categoría</ion-label>
+                <ion-select formControlName="category">
+                    <ion-select-option value="personal">Personal</ion-select-option>
+                    <ion-select-option value="work">Trabajo</ion-select-option>
+                    <ion-select-option value="social">Social</ion-select-option>
+                </ion-select>
+            </ion-item>
+
+            <ion-item>
+                <ion-label position="stacked">Prioridad</ion-label>
+                <ion-select formControlName="priority">
+                    <ion-select-option value="low">Baja</ion-select-option>
+                    <ion-select-option value="medium">Media</ion-select-option>
+                    <ion-select-option value="high">Alta</ion-select-option>
+                </ion-select>
+            </ion-item>
+
+            <ion-item>
+                <ion-label position="stacked">Estado</ion-label>
+                <ion-select formControlName="status">
+                    <ion-select-option value="initial">Inicial</ion-select-option>
+                    <ion-select-option value="in-progress">En ejecución</ion-select-option>
+                    <ion-select-option value="completed">Terminada</ion-select-option>
+                </ion-select>
+            </ion-item>
+
+            <ion-item>
+                <ion-label position="stacked">Fecha y hora de vencimiento *</ion-label>
+                <ion-input formControlName="dueDate" type="datetime-local"></ion-input>
+            </ion-item>
+            <ion-text color="danger" *ngIf="hasError('dueDate','required')">
+                <p class="error">La fecha de vencimiento es obligatoria.</p>
+            </ion-text>
+
+            <ion-item>
+                <ion-label position="stacked">Recordatorio (opcional)</ion-label>
+                <ion-input formControlName="reminderDate" type="datetime-local"></ion-input>
+            </ion-item>
+
+            <ion-item>
+                <ion-label position="stacked">Notas / Observaciones</ion-label>
+                <ion-textarea formControlName="notes" autoGrow="true"></ion-textarea>
+            </ion-item>
+
+            <div class="form-actions">
+                <ion-button type="submit" expand="block" color="primary">
+                    {{ isEditing ? 'Guardar cambios' : 'Agregar tarea' }}
+                </ion-button>
+                <ion-button type="button" expand="block" color="medium" fill="outline" (click)="closeForm()">
+                    Cancelar
+                </ion-button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Vista LISTA o CALENDARIO -->
+    <ng-container *ngIf="viewMode === 'list'; else calendarTpl">
+
+        <!-- Vista de lista -->
+        <ion-list *ngIf="filteredTasks().length > 0; else emptyListTpl">
+            <ion-reorder-group (ionItemReorder)="handleReorder($event)" [disabled]="false">
+                <ion-item *ngFor="let t of filteredTasks()" [ngClass]="{'task-completed': t.completed}">
+                    <ion-reorder slot="start"></ion-reorder>
+
+                    <ion-toggle slot="start" [checked]="t.completed" (ionChange)="toggleCompleted(t, $event)">
+                    </ion-toggle>
+
+                    <ion-label>
+                        <h2>
+                            {{ t.title }}
+                            <ion-chip [color]="getPriorityColor(t.priority)" class="chip-small">
+                                {{ t.priority === 'low' ? 'Baja' : (t.priority === 'medium' ? 'Media' : 'Alta') }}
+                            </ion-chip>
+                        </h2>
+                        <p *ngIf="t.description">{{ t.description }}</p>
+                        <p class="meta">
+                            <strong>Vence:</strong>
+                            {{ t.dueDate | date:'short' }}
+                            &nbsp;•&nbsp;
+                            <strong>Categoría:</strong>
+                            {{ t.category === 'personal' ? 'Personal' : (t.category === 'work' ? 'Trabajo' : 'Social')
+                            }}
+                        </p>
+                        <p class="meta">
+                            <strong>Estado:</strong>
+                            <ion-badge [color]="getStatusColor(t.status)">
+                                {{
+                                t.status === 'initial'
+                                ? 'Inicial'
+                                : (t.status === 'in-progress' ? 'En ejecución' : 'Terminada')
+                                }}
+                            </ion-badge>
+                            <ion-badge color="tertiary" *ngIf="isDueSoon(t) && !t.completed">Próxima a
+                                vencer</ion-badge>
+                        </p>
+                    </ion-label>
+
+                    <ion-buttons slot="end">
+                        <ion-button color="primary" (click)="openEditTask(t)">
+                            <ion-icon name="create"></ion-icon>
+                        </ion-button>
+                        <ion-button color="danger" (click)="deleteTask(t)">
+                            <ion-icon name="trash"></ion-icon>
+                        </ion-button>
+                    </ion-buttons>
+                </ion-item>
+            </ion-reorder-group>
+        </ion-list>
+
+    </ng-container>
+
+    <!-- Template: lista vacía -->
+    <ng-template #emptyListTpl>
+        <div class="empty-state">
+            <p>No hay tareas que coincidan con los filtros actuales.</p>
+        </div>
+    </ng-template>
+
+    <!-- Template: vista calendario -->
+    <ng-template #calendarTpl>
+        <div class="calendar-view">
+            <div *ngIf="calendarGroups().length === 0" class="empty-state">
+                <p>No hay tareas para mostrar en el calendario.</p>
+            </div>
+
+            <div *ngFor="let group of calendarGroups()" class="calendar-day">
+                <h3>{{ group.date | date:'fullDate' }}</h3>
+                <ion-list>
+                    <ion-item *ngFor="let t of group.tasks" [ngClass]="{'task-completed': t.completed}">
+                        <ion-label>
+                            <h2>
+                                {{ t.title }}
+                                <ion-chip [color]="getPriorityColor(t.priority)" class="chip-small">
+                                    {{ t.priority === 'low' ? 'Baja' : (t.priority === 'medium' ? 'Media' : 'Alta') }}
+                                </ion-chip>
+                            </h2>
+                            <p class="meta">
+                                <strong>Hora:</strong> {{ t.dueDate | date:'shortTime' }}
+                                &nbsp;•&nbsp;
+                                <strong>Estado:</strong>
+                                <ion-badge [color]="getStatusColor(t.status)">
+                                    {{
+                                    t.status === 'initial'
+                                    ? 'Inicial'
+                                    : (t.status === 'in-progress' ? 'En ejecución' : 'Terminada')
+                                    }}
+                                </ion-badge>
+                            </p>
+                        </ion-label>
+                        <ion-buttons slot="end">
+                            <ion-button size="small" (click)="openEditTask(t)">
+                                <ion-icon name="create"></ion-icon>
+                            </ion-button>
+                        </ion-buttons>
+                    </ion-item>
+                </ion-list>
+            </div>
+        </div>
+    </ng-template>
+
+    <!-- Botón flotante para agregar -->
+    <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+        <ion-fab-button color="primary" (click)="openNewTaskForm()">
+            <ion-icon name="addCircle"></ion-icon>
+        </ion-fab-button>
+    </ion-fab>
+
+</ion-content>
